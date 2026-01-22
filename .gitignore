@@ -10,11 +10,19 @@
 # Precompiled Headers
 *.gch
 *.pch
-.cache
+
+# Linker files
+*.ilk
+
+# Debugger Files
+*.pdb
+
 # Compiled Dynamic libraries
 *.so
 *.dylib
 *.dll
+*.so.*
+
 
 # Fortran module files
 *.mod
@@ -31,13 +39,26 @@
 *.out
 *.app
 
+# Build directories
+build/
+Build/
+build-*/
+
 # CMake
-**/CMakeCache.txt
-**/Makefile
-**/*.cmake
-**/CMakeFiles/**
+CMakeLists.txt.user
+CMakeCache.txt
+CMakeFiles
+CMakeScripts
+Testing
+Makefile
+cmake_install.cmake
+install_manifest.txt
+compile_commands.json
+CTestTestfile.cmake
+_deps
+CMakeUserPresets.json
+
 **/reflect-cpp-tests
-**/build/**
 **/build_clang/**
 
 # Output files
@@ -64,9 +85,8 @@
 !benchmarks/**/*.json
 
 # clangd
+.cache/
 compile_flags.txt
-compile_commands.json
-
 
 # Byte-compiled / optimized / DLL files
 __pycache__/
@@ -75,7 +95,6 @@ __pycache__/
 
 # Distribution / packaging
 .Python
-build/
 develop-eggs/
 dist/
 downloads/

@@ -12,6 +12,7 @@ target_include_directories(reflect-cpp-json-benchmarks SYSTEM PRIVATE "${VCPKG_I
 
 target_link_libraries(
     reflect-cpp-json-benchmarks
-    PRIVATE 
+    PRIVATE
     reflectcpp
+    reflectcpp_json
 )

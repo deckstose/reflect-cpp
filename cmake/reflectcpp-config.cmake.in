@@ -1,0 +1,69 @@
+@PACKAGE_INIT@
+
+include(CMakeFindDependencyMacro)
+
+include("${CMAKE_CURRENT_LIST_DIR}/@PROJECT_NAME@-targets.cmake")
+
+find_dependency(ctre)
+
+set(@PROJECT_NAME@_AVAILABLE_COMPONENTS @REFLECTCPP_AVAILABLE_COMPONENTS@)
+
+foreach(comp ${@PROJECT_NAME@_FIND_COMPONENTS})
+    if(comp IN_LIST @PROJECT_NAME@_AVAILABLE_COMPONENTS)
+        # Check component dependencies
+        if(${comp} STREQUAL json OR ${comp} STREQUAL avro OR ${comp} STREQUAL cbor OR ${comp} STREQUAL ubjson)
+            find_dependency(yyson)
+        endif()
+
+        if(${comp} STREQUAL bson)
+            find_dependency(bson-1.0)
+        endif()
+
+        if(${comp} STREQUAL capnproto)
+            find_dependency(CapnProto)
+        endif()
+
+        if(${comp} STREQUAL cbor OR ${comp} STREQUAL ubjson)
+            find_dependency(jsoncons)
+        endif()
+
+        if(${comp} STREQUAL csv)
+            find_dependency(Arrow)
+        endif()
+
+        if(${comp} STREQUAL flexbuffers)
+            find_dependency(flatbuffers)
+        endif()
+
+        if(${comp} STREQUAL msgpack)
+            find_dependency(msgpack-c)
+        endif()
+
+        if(${comp} STREQUAL parquet)
+            find_dependency(Arrow)
+            find_dependency(Parquet)
+        endif()
+
+        if(${comp} STREQUAL toml)
+            find_dependency(tomlplusplus)
+        endif()
+
+        if(${comp} STREQUAL xml)
+            find_dependency(pugixml)
+        endif()
+
+        if(${comp} STREQUAL yaml)
+            find_dependency(yaml-cpp)
+        endif()
+
+        set(@PROJECT_NAME@_${comp}_FOUND TRUE)
+    else()
+        set(@PROJECT_NAME@_${comp}_FOUND FALSE)
+        # TODO: Not sure which works
+        set(@PROJECT_NAME@_NOT_FOUND_MESSAGE "@PROJECT_NAME@ was not built with the '${comp}' component.")
+        set(@PROJECT_NAME@_${comp}_NOT_FOUND_MESSAGE "@PROJECT_NAME@ was not built with the '${comp}' component.")
+        return()
+    endif()
+endforeach()
+
+check_required_components(reflectcpp)

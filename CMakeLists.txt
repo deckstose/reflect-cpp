@@ -1,5 +1,7 @@
 cmake_minimum_required(VERSION 3.23)
 
+include(CMakePrintHelpers)
+
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 option(REFLECTCPP_BUILD_SHARED "Build shared library" ${BUILD_SHARED_LIBS})
@@ -59,7 +61,7 @@ endif()
 if (REFLECTCPP_BUILD_TESTS OR REFLECTCPP_BUILD_BENCHMARKS OR REFLECTCPP_CHECK_HEADERS OR
     (REFLECTCPP_JSON AND NOT REFLECTCPP_USE_BUNDLED_DEPENDENCIES) OR REFLECTCPP_AVRO OR
     REFLECTCPP_BSON OR REFLECTCPP_CAPNPROTO OR REFLECTCPP_CBOR OR REFLECTCPP_CSV OR
-    REFLECTCPP_FLEXBUFFERS OR REFLECTCPP_MSGPACK OR REFLECTCPP_PARQUET OR REFLECTCPP_XML OR 
+    REFLECTCPP_FLEXBUFFERS OR REFLECTCPP_MSGPACK OR REFLECTCPP_PARQUET OR REFLECTCPP_XML OR
     REFLECTCPP_TOML OR REFLECTCPP_UBJSON OR REFLECTCPP_YAML)
     # enable vcpkg per default if features other than JSON are required
     set(REFLECTCPP_USE_VCPKG_DEFAULT ON)
@@ -77,11 +79,11 @@ if (REFLECTCPP_USE_VCPKG)
     if (REFLECTCPP_AVRO OR REFLECTCPP_CHECK_HEADERS)
         list(APPEND VCPKG_MANIFEST_FEATURES "avro")
     endif()
-    
+
     if (REFLECTCPP_BSON OR REFLECTCPP_CHECK_HEADERS)
         list(APPEND VCPKG_MANIFEST_FEATURES "bson")
     endif()
-    
+
     if (REFLECTCPP_BUILD_BENCHMARKS OR REFLECTCPP_CHECK_HEADERS)
         list(APPEND VCPKG_MANIFEST_FEATURES "benchmarks")
     endif()
@@ -89,43 +91,43 @@ if (REFLECTCPP_USE_VCPKG)
     if (REFLECTCPP_BUILD_TESTS OR REFLECTCPP_CHECK_HEADERS)
         list(APPEND VCPKG_MANIFEST_FEATURES "tests")
     endif()
-    
+
     if (REFLECTCPP_CAPNPROTO OR REFLECTCPP_CHECK_HEADERS)
         list(APPEND VCPKG_MANIFEST_FEATURES "capnproto")
     endif()
-    
+
     if (REFLECTCPP_CBOR OR REFLECTCPP_CHECK_HEADERS)
         list(APPEND VCPKG_MANIFEST_FEATURES "cbor")
     endif()
-    
+
     if (REFLECTCPP_CSV OR REFLECTCPP_CHECK_HEADERS)
         list(APPEND VCPKG_MANIFEST_FEATURES "csv")
     endif()
-    
+
     if (NOT REFLECTCPP_USE_BUNDLED_DEPENDENCIES)
         list(APPEND VCPKG_MANIFEST_FEATURES "ctre")
     endif()
-    
+
     if (REFLECTCPP_FLEXBUFFERS OR REFLECTCPP_CHECK_HEADERS)
         list(APPEND VCPKG_MANIFEST_FEATURES "flexbuffers")
     endif()
-    
+
     if (_REFLECTCPP_NEEDS_JSON_IMPL AND NOT REFLECTCPP_USE_BUNDLED_DEPENDENCIES)
         list(APPEND VCPKG_MANIFEST_FEATURES "json")
     endif()
-    
+
     if (REFLECTCPP_MSGPACK OR REFLECTCPP_CHECK_HEADERS)
         list(APPEND VCPKG_MANIFEST_FEATURES "msgpack")
     endif()
-     
+
     if (REFLECTCPP_PARQUET OR REFLECTCPP_CHECK_HEADERS)
         list(APPEND VCPKG_MANIFEST_FEATURES "parquet")
     endif()
-    
+
     if (REFLECTCPP_TOML OR REFLECTCPP_CHECK_HEADERS)
         list(APPEND VCPKG_MANIFEST_FEATURES "toml")
     endif()
-    
+
     if (REFLECTCPP_UBJSON OR REFLECTCPP_CHECK_HEADERS)
         list(APPEND VCPKG_MANIFEST_FEATURES "ubjson")
     endif()
@@ -133,11 +135,11 @@ if (REFLECTCPP_USE_VCPKG)
     if (REFLECTCPP_XML OR REFLECTCPP_CHECK_HEADERS)
         list(APPEND VCPKG_MANIFEST_FEATURES "xml")
     endif()
-    
+
     if (REFLECTCPP_YAML OR REFLECTCPP_CHECK_HEADERS)
         list(APPEND VCPKG_MANIFEST_FEATURES "yaml")
     endif()
-    
+
     set(CMAKE_TOOLCHAIN_FILE ${CMAKE_CURRENT_SOURCE_DIR}/vcpkg/scripts/buildsystems/vcpkg.cmake CACHE STRING "Vcpkg toolchain file")
 endif ()
 
@@ -156,10 +158,22 @@ else()
     add_library(reflectcpp STATIC)
 endif()
 
+target_sources(reflectcpp
+    PRIVATE src/reflectcpp.cpp
+    PUBLIC
+        FILE_SET HEADERS
+        BASE_DIRS ${CMAKE_CURRENT_SOURCE_DIR}/include
+        FILES
+            include/rfl.hpp
+    PRIVATE
+        FILE_SET private_headers TYPE HEADERS
+        BASE_DIRS ${CMAKE_CURRENT_SOURCE_DIR}/include/rfl
+)
+
 add_library(reflectcpp::reflectcpp ALIAS reflectcpp)
 
 if (MSVC)
-    target_compile_options(reflectcpp PRIVATE 
+    target_compile_options(reflectcpp PRIVATE
         $<$<CONFIG:Debug>:
             -Wall
         >
@@ -184,9 +198,9 @@ endif()
 
 if(REFLECTCPP_BUILD_SHARED AND REFLECTCPP_USE_BUNDLED_DEPENDENCIES AND _REFLECTCPP_NEEDS_JSON_IMPL)
     target_compile_definitions(reflectcpp
-        PRIVATE 
-            YYJSON_EXPORTS 
-        INTERFACE 
+        PRIVATE
+            YYJSON_EXPORTS
+        INTERFACE
             YYJSON_IMPORTS
     )
 endif()
@@ -198,10 +212,6 @@ endif()
 if(REFLECTCPP_USE_STD_EXPECTED)
     target_compile_definitions(reflectcpp PUBLIC REFLECTCPP_USE_STD_EXPECTED)
 endif()
-
-set(REFLECT_CPP_SOURCES
-    src/reflectcpp.cpp
-)
 
 target_include_directories(
     reflectcpp PUBLIC
@@ -219,48 +229,58 @@ else ()
     target_link_libraries(reflectcpp PUBLIC ctre::ctre)
 endif ()
 
+macro (add_reflectcpp_library name)
+    if (name STREQUAL csv)
+        add_library(reflectcpp_${name} INTERFACE)
+    else ()
+        add_library(reflectcpp_${name})
+        target_sources(reflectcpp_${name} PRIVATE src/reflectcpp_${name}.cpp)
+    endif ()
+    target_link_libraries(reflectcpp_${name} PUBLIC reflectcpp)
+
+    add_library(reflectcpp::${name} ALIAS reflectcpp_${name})
+    list(APPEND REFLECTCPP_AVAILABLE_COMPONENTS ${name})
+    list(APPEND REFLECTCPP_AVAILABLE_TARGETS reflectcpp_${name})
+endmacro ()
+
 if (_REFLECTCPP_NEEDS_JSON_IMPL)
-    list(APPEND REFLECT_CPP_SOURCES
-        src/reflectcpp_json.cpp
-    )
+    add_reflectcpp_library(json)
+
     if (REFLECTCPP_USE_BUNDLED_DEPENDENCIES)
-        list(APPEND REFLECT_CPP_SOURCES
-            src/yyjson.c
-        )
+        target_sources(reflectcpp_json PRIVATE src/yyjson.c)
         set_source_files_properties(src/yyjson.c PROPERTIES LANGUAGE CXX)
 
         target_include_directories(
-            reflectcpp PUBLIC
+            reflectcpp_json PUBLIC
             $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include/rfl/thirdparty>)
     else ()
         if (NOT TARGET yyjson::yyjson)
             find_package(yyjson CONFIG REQUIRED)
         endif ()
-        target_link_libraries(reflectcpp PUBLIC yyjson::yyjson)
+        target_link_libraries(reflectcpp_json PUBLIC yyjson::yyjson)
     endif ()
 endif ()
 
 if (REFLECTCPP_AVRO OR REFLECTCPP_CHECK_HEADERS)
-    list(APPEND REFLECT_CPP_SOURCES
-        src/reflectcpp_avro.cpp
-    )
+    add_reflectcpp_library(avro)
+
     find_package(jansson CONFIG REQUIRED)
     if (REFLECTCPP_USE_VCPKG)
-        target_include_directories(reflectcpp SYSTEM PRIVATE "${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/include")
+        target_include_directories(reflectcpp_avro SYSTEM PRIVATE "${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/include")
         if (MSVC)
             set(_AVRO_STATIC_LIB "${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/lib/avro${CMAKE_STATIC_LIBRARY_SUFFIX}")
             if(REFLECTCPP_BUILD_SHARED)
                 message(STATUS "With whole archive ${_AVRO_STATIC_LIB}")
-                target_link_libraries(reflectcpp 
-                    PUBLIC 
-                        $<LINK_LIBRARY:WHOLE_ARCHIVE,${_AVRO_STATIC_LIB}> 
-                        "${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/lib/snappy${CMAKE_STATIC_LIBRARY_SUFFIX}" 
-                        "${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/lib/lzma${CMAKE_STATIC_LIBRARY_SUFFIX}" 
+                target_link_libraries(reflectcpp_avro
+                    PUBLIC
+                        $<LINK_LIBRARY:WHOLE_ARCHIVE,${_AVRO_STATIC_LIB}>
+                        "${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/lib/snappy${CMAKE_STATIC_LIBRARY_SUFFIX}"
+                        "${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/lib/lzma${CMAKE_STATIC_LIBRARY_SUFFIX}"
                         "${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/lib/jansson${CMAKE_STATIC_LIBRARY_SUFFIX}"
                         "${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/lib/zlib${CMAKE_STATIC_LIBRARY_SUFFIX}"
                 )
             else()
-                target_link_libraries(reflectcpp PUBLIC "${_AVRO_STATIC_LIB}")
+                target_link_libraries(reflectcpp_avro PUBLIC "${_AVRO_STATIC_LIB}")
             endif()
         else ()
             target_link_libraries(reflectcpp PRIVATE "${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/lib/libavro${CMAKE_STATIC_LIBRARY_SUFFIX}")
@@ -268,25 +288,22 @@ if (REFLECTCPP_AVRO OR REFLECTCPP_CHECK_HEADERS)
     else ()
         find_package(PkgConfig REQUIRED)
         pkg_check_modules(avro REQUIRED IMPORTED_TARGET avro-c)
-        target_link_libraries(reflectcpp PUBLIC PkgConfig::avro)
+        target_link_libraries(reflectcpp_avro PUBLIC PkgConfig::avro)
     endif ()
-    target_link_libraries(reflectcpp PRIVATE jansson::jansson)
+    target_link_libraries(reflectcpp_avro PRIVATE jansson::jansson)
 endif ()
 
 if (REFLECTCPP_BSON OR REFLECTCPP_CHECK_HEADERS)
-    list(APPEND REFLECT_CPP_SOURCES
-        src/reflectcpp_bson.cpp
-    )
+    add_reflectcpp_library(bson)
+
     if (NOT TARGET mongo::bson_static AND NOT TARGET mongo::bson_shared)
         find_package(bson-1.0 CONFIG REQUIRED)
     endif ()
-    target_link_libraries(reflectcpp PUBLIC $<IF:$<TARGET_EXISTS:mongo::bson_static>,mongo::bson_static,mongo::bson_shared>)
+    target_link_libraries(reflectcpp_bson PUBLIC $<IF:$<TARGET_EXISTS:mongo::bson_static>,mongo::bson_static,mongo::bson_shared>)
 endif ()
 
 if (REFLECTCPP_CAPNPROTO OR REFLECTCPP_CHECK_HEADERS)
-    list(APPEND REFLECT_CPP_SOURCES
-        src/reflectcpp_capnproto.cpp
-    )
+    add_reflectcpp_library(capnproto)
     if (NOT TARGET CapnProto)
         find_package(CapnProto CONFIG REQUIRED)
     endif ()
@@ -295,13 +312,11 @@ if (REFLECTCPP_CAPNPROTO OR REFLECTCPP_CHECK_HEADERS)
       # in some old versions, there is no alias target CapnProto::capnpc, fallback to capnc
       set(CAPNPC_LIB capnpc)
     endif()
-    target_link_libraries(reflectcpp PUBLIC CapnProto::kj CapnProto::capnp ${CAPNPC_LIB} CapnProto::kj-gzip)
+    target_link_libraries(reflectcpp_capnproto PUBLIC CapnProto::kj CapnProto::capnp ${CAPNPC_LIB} CapnProto::kj-gzip)
 endif ()
 
 if (REFLECTCPP_CBOR OR REFLECTCPP_CHECK_HEADERS)
-    list(APPEND REFLECT_CPP_SOURCES
-        src/reflectcpp_cbor.cpp
-    )
+    add_reflectcpp_library(cbor)
     if (NOT TARGET jsoncons)
       find_package(jsoncons CONFIG REQUIRED)
     endif()
@@ -309,34 +324,32 @@ if (REFLECTCPP_CBOR OR REFLECTCPP_CHECK_HEADERS)
 endif ()
 
 if (REFLECTCPP_CSV OR REFLECTCPP_CHECK_HEADERS)
+    add_reflectcpp_library(csv)
+
     if (NOT TARGET Arrow)
         find_package(Arrow CONFIG REQUIRED)
     endif()
     if (REFLECTCPP_USE_VCPKG)
-        target_link_libraries(reflectcpp PUBLIC "$<IF:$<BOOL:${ARROW_BUILD_STATIC}>,Arrow::arrow_static,Arrow::arrow_shared>")
+        target_link_libraries(reflectcpp_csv PUBLIC "$<IF:$<BOOL:${ARROW_BUILD_STATIC}>,Arrow::arrow_static,Arrow::arrow_shared>")
     else()
-        target_link_libraries(reflectcpp PUBLIC "arrow::arrow")
+        target_link_libraries(reflectcpp_csv PUBLIC "arrow::arrow")
     endif()
 endif ()
 
 if (REFLECTCPP_FLEXBUFFERS OR REFLECTCPP_CHECK_HEADERS)
-    list(APPEND REFLECT_CPP_SOURCES
-        src/reflectcpp_flexbuf.cpp
-    )
+    add_reflectcpp_library(flexbuf)
     if (NOT TARGET flatbuffers::flatbuffers)
         find_package(flatbuffers CONFIG REQUIRED)
     endif ()
-    target_link_libraries(reflectcpp PUBLIC flatbuffers::flatbuffers)
+    target_link_libraries(reflectcpp_flexbuf PUBLIC flatbuffers::flatbuffers)
 endif ()
 
 if (REFLECTCPP_MSGPACK OR REFLECTCPP_CHECK_HEADERS)
-    list(APPEND REFLECT_CPP_SOURCES
-        src/reflectcpp_msgpack.cpp
-    )
+    add_reflectcpp_library(msgpack)
     if (NOT TARGET msgpack-c)
         find_package(msgpack-c CONFIG REQUIRED NAMES msgpack msgpack-c msgpackc)
     endif()
-    target_link_libraries(reflectcpp PUBLIC $<IF:$<TARGET_EXISTS:msgpack-c>,msgpack-c,$<IF:$<TARGET_EXISTS:msgpackc>,msgpackc,msgpack-c>>)
+    target_link_libraries(reflectcpp_msgpack PUBLIC $<IF:$<TARGET_EXISTS:msgpack-c>,msgpack-c,$<IF:$<TARGET_EXISTS:msgpackc>,msgpackc,msgpack-c>>)
 endif ()
 
 if (REFLECTCPP_PARQUET OR REFLECTCPP_CHECK_HEADERS)
@@ -355,47 +368,38 @@ if (REFLECTCPP_PARQUET OR REFLECTCPP_CHECK_HEADERS)
 endif ()
 
 if (REFLECTCPP_TOML OR REFLECTCPP_CHECK_HEADERS)
-    list(APPEND REFLECT_CPP_SOURCES
-        src/reflectcpp_toml.cpp
-    )
+    add_reflectcpp_library(toml)
     if (NOT TARGET tomlplusplus::tomlplusplus)
       find_package(tomlplusplus)
     endif()
-    target_link_libraries(reflectcpp PUBLIC tomlplusplus::tomlplusplus)
+    target_link_libraries(reflectcpp_toml PUBLIC tomlplusplus::tomlplusplus)
 endif()
 
 if (REFLECTCPP_UBJSON OR REFLECTCPP_CHECK_HEADERS)
-    list(APPEND REFLECT_CPP_SOURCES
-        src/reflectcpp_ubjson.cpp
-    )
+    add_reflectcpp_library(ubjson)
     if (NOT TARGET jsoncons)
       find_package(jsoncons CONFIG REQUIRED)
     endif()
-    include_directories(PUBLIC ${jsoncons_INCLUDE_DIRS})
+    target_include_directories(reflectcpp_ubjson PUBLIC ${jsoncons_INCLUDE_DIRS})
 endif ()
 
 if (REFLECTCPP_XML OR REFLECTCPP_CHECK_HEADERS)
-    list(APPEND REFLECT_CPP_SOURCES
-        src/reflectcpp_xml.cpp
-    )
+    add_reflectcpp_library(xml)
     if (NOT TARGET pugixml::pugixml)
         find_package(pugixml CONFIG REQUIRED)
     endif ()
-    target_link_libraries(reflectcpp PUBLIC pugixml::pugixml)
+    target_link_libraries(reflectcpp_xml PUBLIC pugixml::pugixml)
 endif ()
 
 if (REFLECTCPP_YAML OR REFLECTCPP_CHECK_HEADERS)
-    list(APPEND REFLECT_CPP_SOURCES
-        src/reflectcpp_yaml.cpp
-    )
+    add_reflectcpp_library(yaml)
     if (NOT TARGET yaml-cpp::yaml-cpp)
         find_package(yaml-cpp CONFIG REQUIRED)
     endif ()
-    target_link_libraries(reflectcpp PUBLIC yaml-cpp::yaml-cpp)
+    target_link_libraries(reflectcpp_yaml PUBLIC yaml-cpp::yaml-cpp)
 endif ()
 
 set_target_properties(reflectcpp PROPERTIES LINKER_LANGUAGE CXX)
-target_sources(reflectcpp PRIVATE ${REFLECT_CPP_SOURCES})
 target_precompile_headers(reflectcpp PRIVATE [["rfl.hpp"]] <iostream> <string> <functional>)
 
 if (REFLECTCPP_BUILD_TESTS)
@@ -435,12 +439,12 @@ if(REFLECTCPP_CHECK_HEADERS)
             )
 
             add_library(check_header_${HEADER_NAME} "${TEST_SOURCE_FILE}")
-            
+
             target_include_directories(check_header_${HEADER_NAME} PRIVATE
                 ${CMAKE_CURRENT_SOURCE_DIR}
                 ${ADDITIONAL_INCLUDE_DIRS}
             )
-            
+
             add_custom_target(check_${HEADER_NAME} ALL DEPENDS check_header_${HEADER_NAME})
         endif()
     endforeach()
@@ -460,25 +464,23 @@ if (REFLECTCPP_INSTALL)
         DESTINATION "${CMAKE_INSTALL_LIBDIR}/cmake/reflectcpp"
     )
 
-    file(GLOB_RECURSE RFL_HEADERS RELATIVE ${CMAKE_CURRENT_LIST_DIR} "${CMAKE_CURRENT_LIST_DIR}/include/*" )
-
-    target_sources(reflectcpp
-        PUBLIC
-        FILE_SET reflectcpp_headers
-        TYPE HEADERS
-        BASE_DIRS $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include> $<BUILD_INTERFACE:${CMAKE_CURRENT_BINARY_DIR}/include>
-        FILES ${RFL_HEADERS})
-
     install(
-        TARGETS reflectcpp
-        EXPORT reflectcpp-exports
-        FILE_SET reflectcpp_headers DESTINATION ${INCLUDE_INSTALL_DIR}
+        TARGETS ${PROJECT_NAME}
+        EXPORT ${PROJECT_NAME}-targets
+        FILE_SET HEADERS DESTINATION ${INCLUDE_INSTALL_DIR}
+    )
+
+    foreach (target IN LISTS REFLECTCPP_AVAILABLE_TARGETS)
+        install(
+            TARGETS ${target}
+            EXPORT ${PROJECT_NAME}-targets
         )
+    endforeach ()
 
     install(
-        EXPORT reflectcpp-exports
-        DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/reflectcpp
-        NAMESPACE reflectcpp::
+        EXPORT ${PROJECT_NAME}-targets
+        DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/${PROJECT_NAME}
+        NAMESPACE ${PROJECT_NAME}::
     )
 endif ()
 

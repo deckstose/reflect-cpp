@@ -15,4 +15,5 @@ target_link_libraries(
     reflect-cpp-all-format-benchmarks
     PRIVATE 
     reflectcpp
+    ${REFLECTCPP_AVAILABLE_TARGETS}
 )
